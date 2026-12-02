@@ -585,6 +585,22 @@
   </style>
 </head>
 <body>
+  <!-- Firebase sign-in gate: patient records are never shown before authentication. -->
+  <div id="auth-gate" style="position:fixed;inset:0;z-index:5000;display:flex;align-items:center;justify-content:center;background:#0f172a;padding:20px;">
+    <form id="auth-form" style="width:min(100%,440px);padding:32px;border-radius:20px;background:#1e293b;color:#f8fafc;box-shadow:0 20px 60px #0008;">
+      <h2 style="margin-bottom:8px">تسجيل الدخول للنظام</h2>
+      <p style="color:#cbd5e1;margin-bottom:20px">استخدم حساب المركز المصرح به للوصول إلى بيانات المرضى.</p>
+      <label for="auth-email">البريد الإلكتروني</label><input id="auth-email" class="form-control" type="email" required autocomplete="username" style="margin:8px 0 16px">
+      <label for="auth-password">كلمة المرور</label><input id="auth-password" class="form-control" type="password" required autocomplete="current-password" style="margin:8px 0 16px">
+      <button class="btn btn-primary" id="auth-submit" type="submit" style="width:100%">دخول</button>
+      <button class="btn btn-secondary" id="auth-create" type="button" style="width:100%;margin-top:10px">إنشاء حساب موظف</button>
+      <p id="auth-message" role="alert" style="color:#fda4af;margin-top:14px"></p>
+    </form>
+  </div>
+  <div id="signed-in-bar" style="position:fixed;bottom:12px;left:12px;z-index:1200;background:var(--card-bg);border:1px solid var(--card-border);border-radius:12px;padding:8px 12px;display:none;align-items:center;gap:10px;color:var(--text-primary)">
+    <span id="signed-in-email" style="font-size:.85rem"></span><button class="btn btn-secondary" type="button" onclick="firebaseSignOut()">خروج</button>
+  </div>
+
   <!-- Floating Controls -->
   <div class="controls-bar">
     <div class="glass-pill">
@@ -848,7 +864,26 @@
     </div>
   </div>
 
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyANRXeM7MkipPr2hwPLYF_WEi9rOeAecbw",
+      authDomain: "wfh-wounds.firebaseapp.com",
+      projectId: "wfh-wounds",
+      storageBucket: "wfh-wounds.firebasestorage.app",
+      messagingSenderId: "1067522532701",
+      appId: "1:1067522532701:web:8ff7425455dddbba91f4b4",
+      measurementId: "G-49CE03QVN3"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const firebaseAuth = firebase.auth();
+    const firestore = firebase.firestore();
+    let activeUser = null;
+    let patientUnsubscribe = null;
+    let authReady = false;
+
     let patients = [];
     let currentPatientFiles = [];
     let currentLanguage = 'ar';
@@ -1132,15 +1167,65 @@
         document.getElementById('language-select').value = currentLanguage;
       }
       applyTranslations();
-      loadData();
-      updateDashboard();
-      renderPatientsList();
-
       const savedTheme = localStorage.getItem('theme');
-      if (savedTheme === 'light') {
-        document.documentElement.setAttribute('data-theme', 'light');
-      }
+      if (savedTheme === 'light') document.documentElement.setAttribute('data-theme', 'light');
+      document.getElementById('auth-form').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        setAuthMessage('جارٍ تسجيل الدخول…');
+        try {
+          await firebaseAuth.signInWithEmailAndPassword(
+            document.getElementById('auth-email').value.trim(),
+            document.getElementById('auth-password').value
+          );
+        } catch (error) { setAuthMessage(authErrorText(error)); }
+      });
+      document.getElementById('auth-create').addEventListener('click', async () => {
+        const email = document.getElementById('auth-email').value.trim();
+        const password = document.getElementById('auth-password').value;
+        if (!email || password.length < 8) {
+          setAuthMessage('أدخل بريدًا إلكترونيًا وكلمة مرور من 8 أحرف على الأقل.'); return;
+        }
+        setAuthMessage('جارٍ إنشاء الحساب…');
+        try { await firebaseAuth.createUserWithEmailAndPassword(email, password); }
+        catch (error) { setAuthMessage(authErrorText(error)); }
+      });
+      firebaseAuth.onAuthStateChanged(async (user) => {
+        activeUser = user;
+        document.getElementById('auth-gate').style.display = user ? 'none' : 'flex';
+        document.getElementById('signed-in-bar').style.display = user ? 'flex' : 'none';
+        document.getElementById('signed-in-email').textContent = user ? user.email : '';
+        if (patientUnsubscribe) { patientUnsubscribe(); patientUnsubscribe = null; }
+        if (!user) { patients = []; updateDashboard(); renderPatientsList(); return; }
+        const ref = firestore.collection('users').doc(user.uid).collection('appData').doc('patients');
+        patientUnsubscribe = ref.onSnapshot((snapshot) => {
+          const data = snapshot.exists ? snapshot.data() : {};
+          patients = Array.isArray(data.records) ? data.records : [];
+          authReady = true;
+          updateDashboard(); renderPatientsList();
+        }, (error) => {
+          setAuthMessage('تعذّر تحميل البيانات: ' + authErrorText(error));
+          firebaseAuth.signOut();
+        });
+      });
     });
+
+    function setAuthMessage(message) { document.getElementById('auth-message').textContent = message || ''; }
+    function authErrorText(error) {
+      const messages = {
+        'auth/invalid-email': 'صيغة البريد الإلكتروني غير صحيحة.',
+        'auth/user-disabled': 'تم تعطيل هذا الحساب.',
+        'auth/user-not-found': 'الحساب غير موجود؛ تحقق من البيانات أو أنشئ حسابًا مصرحًا به.',
+        'auth/wrong-password': 'كلمة المرور غير صحيحة.',
+        'auth/invalid-credential': 'بيانات الدخول غير صحيحة.',
+        'auth/email-already-in-use': 'هذا البريد مسجل بالفعل؛ استخدم تسجيل الدخول.',
+        'auth/weak-password': 'استخدم كلمة مرور من 8 أحرف على الأقل.',
+        'auth/operation-not-allowed': 'فعّل Email/Password في إعدادات Firebase Authentication.',
+        'permission-denied': 'رفضت قواعد Firestore العملية؛ تحقق من نشر قواعد المستخدم المصرح بها.'
+      };
+      return messages[error.code] || error.message || 'حدث خطأ غير متوقع.';
+    }
+    async function firebaseSignOut() { await firebaseAuth.signOut(); }
+
 
     function switchLanguage(lang) {
       currentLanguage = lang;
@@ -1272,15 +1357,12 @@
       }, 3500);
     }
 
-    function loadData() {
-      const data = localStorage.getItem('wound_care_patients');
-      if (data) {
-        patients = JSON.parse(data);
-      }
-    }
+    function loadData() { /* Firestore listener loads only the signed-in user's records. */ }
 
-    function saveData() {
-      localStorage.setItem('wound_care_patients', JSON.stringify(patients));
+    async function saveData() {
+      if (!activeUser) throw new Error('يجب تسجيل الدخول أولًا.');
+      const ref = firestore.collection('users').doc(activeUser.uid).collection('appData').doc('patients');
+      await ref.set({ records: patients, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
     }
 
     function updateDashboard() {
@@ -1385,7 +1467,7 @@
       }
     }
 
-    function handlePatientSubmit(event) {
+    async function handlePatientSubmit(event) {
       event.preventDefault();
       const idInput = document.getElementById('patient-id').value;
 
@@ -1419,11 +1501,15 @@
         patients.push(patientData);
       }
 
-      saveData();
-      closePatientModal();
-      updateDashboard();
-      renderPatientsList();
-      showNotification('✅ تم حفظ بيانات المريض بنجاح', 'success');
+      try {
+        await saveData();
+        closePatientModal();
+        updateDashboard();
+        renderPatientsList();
+        showNotification('✅ تم حفظ بيانات المريض بنجاح في Firebase', 'success');
+      } catch (error) {
+        showNotification('تعذّر حفظ البيانات: ' + authErrorText(error), 'error');
+      }
     }
 
     function renderPatientsList() {
@@ -1524,13 +1610,17 @@
       document.getElementById('patient-details-modal').style.display = 'none';
     }
 
-    function deletePatient(id) {
+    async function deletePatient(id) {
       if (confirm(currentLanguage==='ar'?'هل أنت متأكد من حذف هذا المريض؟':'Are you sure you want to delete this patient?')) {
+        const previous = patients;
         patients = patients.filter(p => p.id !== id);
-        saveData();
-        updateDashboard();
-        renderPatientsList();
-        showNotification('✅ تم حذف المريض بنجاح', 'success');
+        try {
+          await saveData(); updateDashboard(); renderPatientsList();
+          showNotification('✅ تم حذف المريض بنجاح', 'success');
+        } catch (error) {
+          patients = previous; updateDashboard(); renderPatientsList();
+          showNotification('تعذّر حذف السجل: ' + authErrorText(error), 'error');
+        }
       }
     }
 
@@ -1554,10 +1644,10 @@
           const imported = JSON.parse(e.target.result);
           if (Array.isArray(imported)) {
             patients = imported;
-            saveData();
-            updateDashboard();
-            renderPatientsList();
-            showNotification('✅ تم استعادة البيانات بنجاح', 'success');
+            saveData().then(() => {
+              updateDashboard(); renderPatientsList();
+              showNotification('✅ تم استعادة البيانات إلى Firebase بنجاح', 'success');
+            }).catch(error => showNotification('تعذّر الاستيراد: ' + authErrorText(error), 'error'));
           } else {
             alert('Invalid file format');
           }
