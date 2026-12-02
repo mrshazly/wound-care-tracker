@@ -1,0 +1,1614 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>نظام متابعة الجرحى وأصحاب البتر</title>
+  <!-- Google Fonts: Cairo -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      /* CleanMyMac Inspired Vibrant Magenta & Purple Palette */
+      --primary: #9333ea;              /* Rich Purple / Magenta */
+      --primary-gradient: linear-gradient(135deg, #a855f7 0%, #ec4899 50%, #f43f5e 100%);
+      --primary-glow: rgba(147, 51, 234, 0.4);
+      --secondary: #64748b;
+      --success: #10b981;
+      --danger: #f43f5e;
+      --warning: #f59e0b;
+      --info: #06b6d4;
+
+      /* Glossy Glassmorphism Base */
+      --bg-gradient: radial-gradient(circle at top right, #2e1065, #0f172a 60%);
+      --bg: #0f172a;
+      --card-bg: rgba(30, 41, 59, 0.7);
+      --card-border: rgba(255, 255, 255, 0.12);
+      --card-gloss: linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.02) 100%);
+
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --border: rgba(255, 255, 255, 0.1);
+
+      --shadow-gloss: 0 8px 32px 0 rgba(0, 0, 0, 0.37), inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+      --shadow-hover: 0 12px 40px 0 rgba(168, 85, 247, 0.25);
+    }
+
+    [data-theme="light"] {
+      --bg-gradient: radial-gradient(circle at top right, #f3e8ff, #f8fafc 60%);
+      --bg: #f8fafc;
+      --card-bg: rgba(255, 255, 255, 0.85);
+      --card-border: rgba(147, 51, 234, 0.15);
+      --card-gloss: linear-gradient(135deg, rgba(255, 255, 255, 0.8) 0%, rgba(255, 255, 255, 0.4) 100%);
+      --text-primary: #0f172a;
+      --text-secondary: #64748b;
+      --border: rgba(147, 51, 234, 0.15);
+      --shadow-gloss: 0 8px 32px 0 rgba(147, 51, 234, 0.1), inset 0 0 0 1px rgba(255, 255, 255, 0.6);
+      --shadow-hover: 0 12px 40px 0 rgba(147, 51, 234, 0.2);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Cairo', sans-serif;
+    }
+
+    body {
+      background: var(--bg-gradient);
+      color: var(--text-primary);
+      min-height: 100vh;
+      padding: 0;
+      overflow-x: hidden;
+      transition: background 0.5s ease, color 0.5s ease;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 30px 20px;
+    }
+
+    /* Glossy Header */
+    header {
+      background: var(--card-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--card-border);
+      background-image: var(--card-gloss);
+      padding: 30px;
+      border-radius: 24px;
+      margin-bottom: 30px;
+      box-shadow: var(--shadow-gloss);
+      position: relative;
+      overflow: hidden;
+      animation: fadeInSlideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    header::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: var(--primary-gradient);
+    }
+
+    header h1 {
+      font-size: 2.5rem;
+      font-weight: 800;
+      background: var(--primary-gradient);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    header p {
+      color: var(--text-secondary);
+      font-size: 1.1rem;
+    }
+
+    /* Floating Controls */
+    .controls-bar {
+      position: fixed;
+      top: 20px;
+      left: 20px;
+      z-index: 1000;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .glass-pill {
+      background: var(--card-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--card-border);
+      background-image: var(--card-gloss);
+      border-radius: 50px;
+      padding: 8px 16px;
+      box-shadow: var(--shadow-gloss);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .glass-pill:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-hover);
+      border-color: rgba(168, 85, 247, 0.5);
+    }
+
+    .glass-pill select {
+      background: transparent;
+      border: none;
+      color: var(--text-primary);
+      font-family: 'Cairo', sans-serif;
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+      outline: none;
+    }
+
+    .theme-toggle-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--card-bg);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--card-border);
+      background-image: var(--card-gloss);
+      color: var(--text-primary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--shadow-gloss);
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .theme-toggle-btn:hover {
+      transform: scale(1.08) rotate(15deg);
+      box-shadow: var(--shadow-hover);
+      border-color: rgba(168, 85, 247, 0.5);
+    }
+
+    /* Navigation Menu */
+    nav {
+      background: var(--card-bg);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--card-border);
+      background-image: var(--card-gloss);
+      border-radius: 20px;
+      padding: 16px;
+      margin-bottom: 30px;
+      box-shadow: var(--shadow-gloss);
+      animation: fadeInSlideUp 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    nav ul {
+      list-style: none;
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    nav a {
+      text-decoration: none;
+      color: var(--text-secondary);
+      background: rgba(255, 255, 255, 0.03);
+      padding: 12px 24px;
+      border-radius: 14px;
+      font-weight: 600;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid transparent;
+    }
+
+    nav a:hover {
+      background: rgba(168, 85, 247, 0.1);
+      color: var(--text-primary);
+      transform: translateY(-2px);
+      border-color: rgba(168, 85, 247, 0.3);
+    }
+
+    nav a.active {
+      background: var(--primary-gradient);
+      color: white;
+      box-shadow: 0 4px 20px rgba(168, 85, 247, 0.4);
+      border-color: transparent;
+    }
+
+    /* Dashboard */
+    .dashboard {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 24px;
+      margin-bottom: 30px;
+    }
+
+    .card {
+      background: var(--card-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--card-border);
+      background-image: var(--card-gloss);
+      border-radius: 24px;
+      padding: 28px;
+      box-shadow: var(--shadow-gloss);
+      transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+      position: relative;
+      overflow: hidden;
+      animation: fadeInSlideUp 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .card:hover {
+      transform: translateY(-6px);
+      box-shadow: var(--shadow-hover);
+      border-color: rgba(168, 85, 247, 0.4);
+    }
+
+    .card h3 {
+      color: var(--text-primary);
+      margin-bottom: 20px;
+      font-size: 1.3rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    .stat-item {
+      text-align: center;
+      padding: 20px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      transition: all 0.3s ease;
+    }
+
+    .stat-item:hover {
+      background: rgba(168, 85, 247, 0.05);
+      border-color: rgba(168, 85, 247, 0.3);
+      transform: scale(1.02);
+    }
+
+    .stat-number {
+      font-size: 2.2rem;
+      font-weight: 800;
+      background: var(--primary-gradient);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 6px;
+    }
+
+    .stat-label {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    /* Buttons */
+    .btn {
+      padding: 12px 24px;
+      border: none;
+      border-radius: 14px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1);
+    }
+
+    .btn-primary {
+      background: var(--primary-gradient);
+      color: white;
+      box-shadow: 0 4px 20px rgba(168, 85, 247, 0.4);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 25px rgba(168, 85, 247, 0.6);
+      filter: brightness(1.1);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-primary);
+      border: 1px solid var(--card-border);
+      backdrop-filter: blur(8px);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.15);
+      transform: translateY(-2px);
+    }
+
+    .btn-danger {
+      background: linear-gradient(135deg, #f43f5e, #e11d48);
+      color: white;
+      box-shadow: 0 4px 15px rgba(244, 63, 94, 0.4);
+    }
+
+    .btn-danger:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(244, 63, 94, 0.6);
+    }
+
+    .btn-success {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: white;
+      box-shadow: 0 4px 15px rgba(16, 185, 129, 0.4);
+    }
+
+    .btn-success:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(16, 185, 129, 0.6);
+    }
+
+    /* Forms */
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    .form-group label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: 600;
+      color: var(--text-primary);
+      font-size: 0.95rem;
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 14px 18px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      color: var(--text-primary);
+      font-family: 'Cairo', sans-serif;
+      font-size: 1rem;
+      transition: all 0.3s ease;
+      backdrop-filter: blur(8px);
+    }
+
+    .form-control:focus {
+      outline: none;
+      border-color: #a855f7;
+      background: rgba(168, 85, 247, 0.05);
+      box-shadow: 0 0 0 4px rgba(168, 85, 247, 0.2);
+    }
+
+    select.form-control option {
+      background: var(--bg);
+      color: var(--text-primary);
+    }
+
+    /* Tables */
+    .table-container {
+      overflow-x: auto;
+      border-radius: 18px;
+      border: 1px solid var(--card-border);
+      background: rgba(255, 255, 255, 0.02);
+      backdrop-filter: blur(12px);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: right;
+    }
+
+    th, td {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--card-border);
+    }
+
+    th {
+      background: rgba(168, 85, 247, 0.08);
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    tr {
+      transition: background 0.2s ease;
+    }
+
+    tr:hover {
+      background: rgba(168, 85, 247, 0.04);
+    }
+
+    /* Alerts */
+    .alert {
+      padding: 16px 20px;
+      border-radius: 16px;
+      margin-bottom: 15px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 600;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+      animation: fadeInSlideUp 0.4s ease;
+    }
+
+    .alert-warning {
+      background: rgba(245, 158, 11, 0.15);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.3);
+    }
+
+    .alert-success {
+      background: rgba(16, 185, 129, 0.15);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .alert-info {
+      background: rgba(6, 182, 212, 0.15);
+      color: #22d3ee;
+      border: 1px solid rgba(6, 182, 212, 0.3);
+    }
+
+    /* Modals */
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 2000;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(15, 23, 42, 0.7);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      animation: fadeIn 0.3s ease;
+    }
+
+    .modal-content {
+      background: var(--card-bg);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid var(--card-border);
+      background-image: var(--card-gloss);
+      margin: 4vh auto;
+      padding: 35px;
+      border-radius: 28px;
+      width: 90%;
+      max-width: 850px;
+      max-height: 90vh;
+      overflow-y: auto;
+      position: relative;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+      animation: scaleUp 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .close {
+      position: absolute;
+      left: 24px;
+      top: 24px;
+      font-size: 28px;
+      font-weight: 700;
+      cursor: pointer;
+      color: var(--text-secondary);
+      transition: color 0.2s ease;
+    }
+
+    .close:hover {
+      color: var(--danger);
+    }
+
+    /* Badges */
+    .status-badge {
+      padding: 6px 14px;
+      border-radius: 50px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      display: inline-block;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+
+    .status-new { background: rgba(6, 182, 212, 0.2); color: #22d3ee; border: 1px solid rgba(6, 182, 212, 0.4); }
+    .status-in-treatment { background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4); }
+    .status-follow-up { background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4); }
+
+    /* Notifications */
+    .notification {
+      position: fixed;
+      top: 25px;
+      right: 25px;
+      padding: 16px 24px;
+      border-radius: 16px;
+      color: white;
+      font-weight: 700;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+      z-index: 3000;
+      backdrop-filter: blur(12px);
+      transform: translateX(120%);
+      transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .notification.show {
+      transform: translateX(0);
+    }
+
+    .notification.success { background: linear-gradient(135deg, #10b981, #059669); }
+    .notification.error { background: linear-gradient(135deg, #f43f5e, #e11d48); }
+
+    /* Animations */
+    @keyframes fadeInSlideUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes scaleUp {
+      from { opacity: 0; transform: scale(0.95); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .hidden { display: none !important; }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .dashboard { grid-template-columns: 1fr; }
+      header h1 { font-size: 1.8rem; }
+      .controls-bar { top: 10px; left: 10px; }
+      .theme-toggle-btn { width: 38px; height: 38px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Floating Controls -->
+  <div class="controls-bar">
+    <div class="glass-pill">
+      <select id="language-select" onchange="switchLanguage(this.value)">
+        <option value="ar">العربية (AR)</option>
+        <option value="en">English (EN)</option>
+        <option value="es">Español (ES)</option>
+        <option value="de">Deutsch (DE)</option>
+      </select>
+    </div>
+    <button class="theme-toggle-btn" onclick="toggleTheme()" title="Toggle theme">
+      <svg id="theme-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="5"></circle>
+        <line x1="12" y1="1" x2="12" y2="3"></line>
+        <line x1="12" y1="21" x2="12" y2="23"></line>
+        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+        <line x1="1" y1="12" x2="3" y2="12"></line>
+        <line x1="21" y1="12" x2="23" y2="12"></line>
+        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+      </svg>
+    </button>
+  </div>
+
+  <div class="container">
+    <header>
+      <h1 id="main-title">🩺 نظام متابعة الجرحى وأصحاب البتر</h1>
+      <p id="header-desc">نظام متكامل لتسجيل بيانات ومتابعة حالات الجرحى وأصحاب البتر بتصميم متطور وسلس</p>
+    </header>
+
+    <nav>
+      <ul>
+        <li><a href="#" onclick="switchTab('dashboard')" id="nav-dashboard" class="active"><span>📊 لوحة التحكم</span></a></li>
+        <li><a href="#" onclick="switchTab('patients')" id="nav-patients"><span>👥 إدارة المرضى</span></a></li>
+        <li><a href="#" onclick="switchTab('reports')" id="nav-reports"><span>📋 التقارير</span></a></li>
+        <li><a href="#" onclick="switchTab('settings')" id="nav-settings"><span>⚙️ الإعدادات والنسخ</span></a></li>
+      </ul>
+    </nav>
+
+    <div id="notification-container"></div>
+
+    <!-- Dashboard Section -->
+    <div id="section-dashboard" class="section-content">
+      <div class="dashboard">
+        <div class="card">
+          <h3 id="stat-header">📈 نظرة عامة</h3>
+          <div class="stat-grid">
+            <div class="stat-item">
+              <div class="stat-number" id="stat-total">0</div>
+              <div class="stat-label" id="stat-total-label">إجمالي المرضى</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-number" id="stat-treatment">0</div>
+              <div class="stat-label" id="stat-treatment-label">تحت العلاج</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-number" id="stat-followup">0</div>
+              <div class="stat-label" id="stat-followup-label">متابعة مستمرة</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-number" id="stat-expenses">0</div>
+              <div class="stat-label" id="stat-expenses-label">إجمالي التكلفة (ج.م)</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 id="quick-action-header">⚡ إجراءات سريعة</h3>
+          <div style="display: flex; flex-direction: column; gap: 14px;">
+            <button class="btn btn-primary" onclick="openPatientModal()" id="quick-add-btn">👤 تسجيل مريض جديد</button>
+            <button class="btn btn-secondary" onclick="switchTab('patients')" id="quick-view-btn">👥 استعراض كافة الحالات</button>
+            <button class="btn btn-success" onclick="exportBackupJson()" id="quick-export-btn">💾 حفظ نسخة احتياطية للكمبيوتر</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 id="alerts-header">🔔 تنبيهات المواعيد والمتابعة</h3>
+          <div id="dashboard-alerts">
+            <div class="alert alert-info">
+              <span>ℹ️</span>
+              <span id="alerts-default-text">لا توجد مواعيد متابعة متجاوزة حالياً.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Patients Section -->
+    <div id="section-patients" class="section-content hidden">
+      <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 15px;">
+          <h3 id="patients-record-title">👥 سجل المرضى والجرحى</h3>
+          <button class="btn btn-primary" onclick="openPatientModal()">👤 إضافة مريض جديد</button>
+        </div>
+
+        <div style="display: flex; gap: 15px; margin-bottom: 20px; flex-wrap: wrap;">
+          <input type="text" id="search-input" class="form-control" placeholder="ابحث بالاسم أو رقم الهاتف..." style="flex: 1; min-width: 250px;" oninput="renderPatientsList()">
+          <select id="filter-status-select" class="form-control" style="width: 200px;" onchange="renderPatientsList()">
+            <option value="">جميع الحالات</option>
+            <option value="new">جديد</option>
+            <option value="in-treatment">تحت العلاج</option>
+            <option value="follow-up">متابعة مستمرة</option>
+          </select>
+        </div>
+
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr id="table-headers-row">
+                <th>الاسم</th>
+                <th>العمر</th>
+                <th>رقم الهاتف</th>
+                <th>نوع ومستوى البتر</th>
+                <th>الحالة</th>
+                <th>الإجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="patients-table-body">
+              <tr><td colspan="6" style="text-align: center; color: var(--text-secondary);">لا توجد بيانات مسجلة بعد</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Reports Section -->
+    <div id="section-reports" class="section-content hidden">
+      <div class="dashboard">
+        <div class="card">
+          <h3 id="report-stats-title">📊 تقرير إحصائي شامل</h3>
+          <p id="report-stats-desc" style="margin-bottom: 15px; color: var(--text-secondary);">ملخص بأعداد الحالات، وتوزيع أنواع ومستويات البتر.</p>
+          <button class="btn btn-primary" onclick="generateReport('stats')" id="report-stats-btn">📥 تحميل التقرير (TXT)</button>
+        </div>
+        <div class="card">
+          <h3 id="report-expenses-title">💰 تقرير المصاريف والتكاليف</h3>
+          <p id="report-expenses-desc" style="margin-bottom: 15px; color: var(--text-secondary);">تفاصيل التكاليف والأجهزة التعويضية لكل مريض.</p>
+          <button class="btn btn-secondary" onclick="generateReport('expenses')" id="report-expenses-btn">📥 تحميل تقرير المصاريف (TXT)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings Section -->
+    <div id="section-settings" class="section-content hidden">
+      <div class="card" style="max-width: 650px; margin: 0 auto;">
+        <h3 id="settings-title">⚙️ إعدادات النظام والبيانات</h3>
+        <div class="form-group" style="margin-top: 15px;">
+          <label id="org-name-label">اسم الجمعية / المركز</label>
+          <input type="text" id="setting-org-name" class="form-control" value="جمعية رعاية الجرحى وأصحاب البتر">
+        </div>
+        <button class="btn btn-primary" onclick="saveSettings()" id="save-settings-btn" style="margin-bottom: 25px;">حفظ الإعدادات</button>
+
+        <hr style="border: 0; border-top: 1px solid var(--card-border); margin-bottom: 20px;">
+
+        <h3 id="backup-title">💾 النسخ الاحتياطي والاستعادة</h3>
+        <p id="backup-desc" style="margin: 10px 0; color: var(--text-secondary); font-size: 0.95rem;">يمكنك حفظ جميع بيانات المرضى والأوراق على جهازك، أو استعادتها في أي وقت.</p>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 15px;">
+          <button class="btn btn-success" onclick="exportBackupJson()" id="export-backup-btn">📤 تصدير النسخة الاحتياطية</button>
+          <label class="btn btn-secondary" style="cursor: pointer; margin: 0;" id="import-backup-label">
+            📥 استعادة نسخة سابقة
+            <input type="file" id="import-file-input" accept=".json" style="display: none;" onchange="importBackupJson(event)">
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Patient Modal (Add / Edit) -->
+  <div id="patient-modal" class="modal">
+    <div class="modal-content">
+      <span class="close" onclick="closePatientModal()">&times;</span>
+      <h2 id="modal-title" style="margin-bottom: 20px; color: var(--text-primary);">تسجيل مريض جديد</h2>
+
+      <form id="patient-form" onsubmit="handlePatientSubmit(event)">
+        <input type="hidden" id="patient-id">
+
+        <h3 style="font-size: 1.1rem; color: #a855f7; margin-bottom: 10px;" id="sec-1-title">1. البيانات الأساسية</h3>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 15px;">
+          <div class="form-group">
+            <label id="lbl-name">الاسم الكامل *</label>
+            <input type="text" id="f-name" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label id="lbl-age">العمر</label>
+            <input type="number" id="f-age" class="form-control">
+          </div>
+          <div class="form-group">
+            <label id="lbl-phone">رقم الهاتف</label>
+            <input type="tel" id="f-phone" class="form-control">
+          </div>
+        </div>
+        <div class="form-group">
+          <label id="lbl-address">العنوان</label>
+          <input type="text" id="f-address" class="form-control">
+        </div>
+
+        <h3 style="font-size: 1.1rem; color: #a855f7; margin: 20px 0 10px 0;" id="sec-2-title">2. بيانات الإصابة والبتر</h3>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 15px;">
+          <div class="form-group">
+            <label id="lbl-cause">سبب الإصابة</label>
+            <input type="text" id="f-injury-cause" class="form-control" placeholder="حوادث، شظايا، إلخ">
+          </div>
+          <div class="form-group">
+            <label id="lbl-date">تاريخ الإصابة</label>
+            <input type="date" id="f-injury-date" class="form-control">
+          </div>
+          <div class="form-group">
+            <label id="lbl-amputation">مستوى ونوع البتر</label>
+            <input type="text" id="f-amputation-level" class="form-control" placeholder="مثال: بتر فوق الكوع أيمن">
+          </div>
+        </div>
+        <div class="form-group">
+          <label id="lbl-wound">حالة الجرح الحالية</label>
+          <textarea id="f-wound-status" class="form-control" rows="2" placeholder="ملتئم، بحاجة لتغيير ضماد، التهاب..."></textarea>
+        </div>
+
+        <h3 style="font-size: 1.1rem; color: #a855f7; margin: 20px 0 10px 0;" id="sec-3-title">3. خطة العلاج والمتابعة</h3>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 15px;">
+          <div class="form-group">
+            <label id="lbl-prosthetic">الأجهزة التعويضية / الجبائر</label>
+            <input type="text" id="f-prosthetic" class="form-control" placeholder="طرف صناعي، كرسي، إلخ">
+          </div>
+          <div class="form-group">
+            <label id="lbl-cost">التكلفة التقديرية (ج.م)</label>
+            <input type="number" id="f-cost" class="form-control" value="0">
+          </div>
+          <div class="form-group">
+            <label id="lbl-next-followup">تاريخ موعد المتابعة القادم</label>
+            <input type="date" id="f-next-followup" class="form-control">
+          </div>
+          <div class="form-group">
+            <label id="lbl-status">الحالة الحالية</label>
+            <select id="f-status" class="form-control">
+              <option value="new">جديد</option>
+              <option value="in-treatment">تحت العلاج</option>
+              <option value="follow-up">متابعة مستمرة</option>
+            </select>
+          </div>
+        </div>
+
+        <h3 style="font-size: 1.1rem; color: #a855f7; margin: 20px 0 10px 0;" id="sec-4-title">4. رفع صور التقارير أو الأوراق</h3>
+        <div class="form-group">
+          <input type="file" id="f-documents" class="form-control" accept="image/*,.pdf" multiple onchange="handleFileSelection(event)">
+          <div id="selected-files-list" style="margin-top: 8px; font-size: 0.9rem; color: var(--text-secondary);"></div>
+        </div>
+
+        <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 25px;">
+          <button type="button" class="btn btn-secondary" onclick="closePatientModal()" id="btn-cancel">إلغاء</button>
+          <button type="submit" class="btn btn-primary" id="btn-save">حفظ البيانات</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Patient Details Modal -->
+  <div id="patient-details-modal" class="modal">
+    <div class="modal-content" style="max-width: 700px;">
+      <span class="close" onclick="closeDetailsModal()">&times;</span>
+      <h2 id="details-modal-title" style="color: var(--text-primary); margin-bottom: 20px;">ملف المريض الكامل</h2>
+      <div id="patient-details-body"></div>
+    </div>
+  </div>
+
+  <script>
+    let patients = [];
+    let currentPatientFiles = [];
+    let currentLanguage = 'ar';
+
+    // Translations Dictionary
+    const translations = {
+      ar: {
+        title: '🩺 نظام متابعة الجرحى وأصحاب البتر',
+        desc: 'نظام متطور لتسجيل بيانات ومتابعة حالات الجرحى وأصحاب البتر بتصميم سلس وفاخر',
+        navDashboard: '📊 لوحة التحكم',
+        navPatients: '👥 إدارة المرضى',
+        navReports: '📋 التقارير',
+        navSettings: '⚙️ الإعدادات والنسخ',
+        statHeader: '📈 نظرة عامة',
+        totalPatients: 'إجمالي المرضى',
+        inTreatment: 'تحت العلاج',
+        followUp: 'متابعة مستمرة',
+        totalCost: 'إجمالي التكلفة (ج.م)',
+        quickAction: '⚡ إجراءات سريعة',
+        addPatient: '👤 تسجيل مريض جديد',
+        viewAll: '👥 استعراض كافة الحالات',
+        saveBackup: '💾 حفظ نسخة احتياطية للكمبيوتر',
+        alertsHeader: '🔔 تنبيهات المواعيد والمتابعة',
+        noAlerts: 'لا توجد مواعيد متابعة متجاوزة حالياً.',
+        patientsRecord: '👥 سجل المرضى والجرحى',
+        searchPlaceholder: 'ابحث بالاسم أو رقم الهاتف...',
+        thName: 'الاسم',
+        thAge: 'العمر',
+        thPhone: 'رقم الهاتف',
+        thAmputation: 'نوع ومستوى البتر',
+        thStatus: 'الحالة',
+        thActions: 'الإجراءات',
+        reportStatsTitle: '📊 تقرير إحصائي شامل',
+        reportStatsDesc: 'ملخص بأعداد الحالات، وتوزيع أنواع ومستويات البتر.',
+        reportStatsBtn: '📥 تحميل التقرير (TXT)',
+        reportExpensesTitle: '💰 تقرير المصاريف والتكاليف',
+        reportExpensesDesc: 'تفاصيل التكاليف والأجهزة التعويضية لكل مريض.',
+        reportExpensesBtn: '📥 تحميل تقرير المصاريف (TXT)',
+        settingsTitle: '⚙️ إعدادات النظام والبيانات',
+        orgNameLabel: 'اسم الجمعية / المركز',
+        saveSettingsBtn: 'حفظ الإعدادات',
+        backupTitle: '💾 النسخ الاحتياطي والاستعادة',
+        backupDesc: 'يمكنك حفظ جميع بيانات المرضى والأوراق على جهازك، أو استعادتها في أي وقت.',
+        exportBackupBtn: '📤 تصدير النسخة الاحتياطية',
+        importBackupLabel: '📥 استعادة نسخة سابقة',
+        modalAddTitle: 'تسجيل مريض جديد',
+        modalEditTitle: 'تعديل بيانات المريض',
+        sec1: '1. البيانات الأساسية',
+        sec2: '2. البيانات الطبية والإصابة',
+        sec3: '3. خطة العلاج والمتابعة',
+        sec4: '4. المرفقات والأوراق الطبية',
+        lblName: 'الاسم الكامل *',
+        lblAge: 'العمر',
+        lblPhone: 'رقم الهاتف',
+        lblAddress: 'العنوان',
+        lblCause: 'سبب الإصابة',
+        lblDate: 'تاريخ الإصابة',
+        lblAmputation: 'مستوى ونوع البتر',
+        lblWound: 'حالة الجرح الحالية',
+        lblProsthetic: 'الأجهزة التعويضية / الجبائر',
+        lblCost: 'التكلفة التقديرية (ج.م)',
+        lblNextFollowup: 'تاريخ موعد المتابعة القادم',
+        lblStatus: 'الحالة الحالية',
+        btnCancel: 'إلغاء',
+        btnSave: 'حفظ البيانات',
+        detailsTitle: 'ملف المريض الكامل',
+        viewBtn: '👁️ عرض',
+        editBtn: '✏️ تعديل',
+        deleteBtn: '🗑️ حذف',
+        statusNew: 'جديد',
+        statusTreatment: 'تحت العلاج',
+        statusFollowup: 'متابعة مستمرة'
+      },
+      en: {
+        title: '🩺 Wounded & Amputee Care System',
+        desc: 'Advanced system for registering and tracking wounded & amputee cases with a glossy modern UI',
+        navDashboard: '📊 Dashboard',
+        navPatients: '👥 Patients',
+        navReports: '📋 Reports',
+        navSettings: '⚙️ Settings & Backup',
+        statHeader: '📈 Overview',
+        totalPatients: 'Total Patients',
+        inTreatment: 'In Treatment',
+        followUp: 'Continuous Follow-up',
+        totalCost: 'Total Cost (EGP)',
+        quickAction: '⚡ Quick Actions',
+        addPatient: '👤 Register New Patient',
+        viewAll: '👥 View All Cases',
+        saveBackup: '💾 Save Backup to Computer',
+        alertsHeader: '🔔 Appointments & Follow-up Alerts',
+        noAlerts: 'No overdue follow-up appointments currently.',
+        patientsRecord: '👥 Patients & Wounded Records',
+        searchPlaceholder: 'Search by name or phone...',
+        thName: 'Name',
+        thAge: 'Age',
+        thPhone: 'Phone',
+        thAmputation: 'Amputation Type & Level',
+        thStatus: 'Status',
+        thActions: 'Actions',
+        reportStatsTitle: '📊 Comprehensive Statistical Report',
+        reportStatsDesc: 'Summary of patient counts and amputation type distributions.',
+        reportStatsBtn: '📥 Download Report (TXT)',
+        reportExpensesTitle: '💰 Cost & Expenses Report',
+        reportExpensesDesc: 'Detailed costs and prosthetic devices per patient.',
+        reportExpensesBtn: '📥 Download Expenses Report (TXT)',
+        settingsTitle: '⚙️ System Settings & Data',
+        orgNameLabel: 'Organization / Center Name',
+        saveSettingsBtn: 'Save Settings',
+        backupTitle: '💾 Backup & Restore',
+        backupDesc: 'You can save all patient data and files to your computer, or restore them anytime.',
+        exportBackupBtn: '📤 Export Backup',
+        importBackupLabel: '📥 Restore Previous Backup',
+        modalAddTitle: 'Register New Patient',
+        modalEditTitle: 'Edit Patient Data',
+        sec1: '1. Basic Information',
+        sec2: '2. Injury & Amputation Data',
+        sec3: '3. Treatment & Follow-up Plan',
+        sec4: '4. Documents & Medical Papers',
+        lblName: 'Full Name *',
+        lblAge: 'Age',
+        lblPhone: 'Phone Number',
+        lblAddress: 'Address',
+        lblCause: 'Injury Cause',
+        lblDate: 'Date of Injury',
+        lblAmputation: 'Amputation Level & Type',
+        lblWound: 'Current Wound Status',
+        lblProsthetic: 'Prosthetic Devices / Braces',
+        lblCost: 'Estimated Cost (EGP)',
+        lblNextFollowup: 'Next Follow-up Date',
+        lblStatus: 'Current Status',
+        btnCancel: 'Cancel',
+        btnSave: 'Save Data',
+        detailsTitle: 'Complete Patient Record',
+        viewBtn: '👁️ View',
+        editBtn: '✏️ Edit',
+        deleteBtn: '🗑️ Delete',
+        statusNew: 'New',
+        statusTreatment: 'In Treatment',
+        statusFollowup: 'Continuous Follow-up'
+      },
+      es: {
+        title: '🩺 Sistema de Atención a Heridos y Amputados',
+        desc: 'Sistema avanzado para registrar y seguir casos de heridos y amputados con interfaz moderna',
+        navDashboard: '📊 Panel',
+        navPatients: '👥 Pacientes',
+        navReports: '📋 Informes',
+        navSettings: '⚙️ Ajustes y Copias',
+        statHeader: '📈 Resumen',
+        totalPatients: 'Total Pacientes',
+        inTreatment: 'En Tratamiento',
+        followUp: 'Seguimiento Continuo',
+        totalCost: 'Costo Total (EGP)',
+        quickAction: '⚡ Acciones Rápidas',
+        addPatient: '👤 Registrar Nuevo Paciente',
+        viewAll: '👥 Ver Todos los Casos',
+        saveBackup: '💾 Guardar Copia en Computadora',
+        alertsHeader: '🔔 Alertas de Citas y Seguimiento',
+        noAlerts: 'No hay citas de seguimiento pendientes actualmente.',
+        patientsRecord: '👥 Registro de Pacientes y Heridos',
+        searchPlaceholder: 'Buscar por nombre o teléfono...',
+        thName: 'Nombre',
+        thAge: 'Edad',
+        thPhone: 'Teléfono',
+        thAmputation: 'Tipo y Nivel de Amputación',
+        thStatus: 'Estado',
+        thActions: 'Acciones',
+        reportStatsTitle: '📊 Informe Estadístico Completo',
+        reportStatsDesc: 'Resumen de pacientes y distribución de tipos de amputación.',
+        reportStatsBtn: '📥 Descargar Informe (TXT)',
+        reportExpensesTitle: '💰 Informe de Costos y Gastos',
+        reportExpensesDesc: 'Costos detallados y prótesis por paciente.',
+        reportExpensesBtn: '📥 Descargar Informe de Gastos (TXT)',
+        settingsTitle: '⚙️ Configuración del Sistema',
+        orgNameLabel: 'Nombre de la Organización',
+        saveSettingsBtn: 'Guardar Ajustes',
+        backupTitle: '💾 Copia de Seguridad y Restauración',
+        backupDesc: 'Guarde todos los datos de pacientes y archivos في his computadora.',
+        exportBackupBtn: '📤 Exportar Copia',
+        importBackupLabel: '📥 Restaurar Copia',
+        modalAddTitle: 'Registrar Nuevo Paciente',
+        modalEditTitle: 'Editar Datos del Paciente',
+        sec1: '1. Información Básica',
+        sec2: '2. Datos de Lesión y Amputación',
+        sec3: '3. Plan de Tratamiento',
+        sec4: '4. Documentos y Archivos',
+        lblName: 'Nombre Completo *',
+        lblAge: 'Edad',
+        lblPhone: 'Teléfono',
+        lblAddress: 'Dirección',
+        lblCause: 'Causa de la Lesión',
+        lblDate: 'Fecha de Lesión',
+        lblAmputation: 'Nivel y Tipo de Amputación',
+        lblWound: 'Estado Actual de la Herida',
+        lblProsthetic: 'Prótesis / Dispositivos',
+        lblCost: 'Costo Estimado (EGP)',
+        lblNextFollowup: 'Próxima Cita de Seguimiento',
+        lblStatus: 'Estado Actual',
+        btnCancel: 'Cancelar',
+        btnSave: 'Guardar Datos',
+        detailsTitle: 'Expediente Completo del Paciente',
+        viewBtn: '👁️ Ver',
+        editBtn: '✏️ Editar',
+        deleteBtn: '🗑️ Eliminar',
+        statusNew: 'Nuevo',
+        statusTreatment: 'En Tratamiento',
+        statusFollowup: 'Seguimiento'
+      },
+      de: {
+        title: '🩺 Verwundeten- und Amputierten-Pflegesystem',
+        desc: 'Fortschrittliches System zur Erfassung und Betreuung von Verwundeten und Amputierten mit modernem UI',
+        navDashboard: '📊 Dashboard',
+        navPatients: '👥 Patienten',
+        navReports: '📋 Berichte',
+        navSettings: '⚙️ Einstellungen & Backup',
+        statHeader: '📈 Übersicht',
+        totalPatients: 'Gesamtpatienten',
+        inTreatment: 'In Behandlung',
+        followUp: 'Kontinuierliche Nachsorge',
+        totalCost: 'Gesamtkosten (EGP)',
+        quickAction: '⚡ Schnellaktionen',
+        addPatient: '👤 Neuen Patienten registrieren',
+        viewAll: '👥 Alle Fälle anzeigen',
+        saveBackup: '💾 Sicherung auf Computer speichern',
+        alertsHeader: '🔔 Termine & Nachsorge-Warnungen',
+        noAlerts: 'Derzeit keine überfälligen Nachsorgetermine.',
+        patientsRecord: '👥 Patienten- und Verwundetenkartei',
+        searchPlaceholder: 'Nach Name oder Telefon suchen...',
+        thName: 'Name',
+        thAge: 'Alter',
+        thPhone: 'Telefon',
+        thAmputation: 'Amputationsart & -level',
+        thStatus: 'Status',
+        thActions: 'Aktionen',
+        reportStatsTitle: '📊 Umfassender Statistischer Bericht',
+        reportStatsDesc: 'Zusammenfassung der Patientenzahlen und Amputationsarten.',
+        reportStatsBtn: '📥 Bericht Herunterladen (TXT)',
+        reportExpensesTitle: '💰 Kosten- und Ausgabenbericht',
+        reportExpensesDesc: 'Detaillierte Kosten und Prothesen pro Patient.',
+        reportExpensesBtn: '📥 Ausgabenbericht Herunterladen (TXT)',
+        settingsTitle: '⚙️ Systemeinstellungen & Daten',
+        orgNameLabel: 'Name der Organisation / des Zentrums',
+        saveSettingsBtn: 'Einstellungen Speichern',
+        backupTitle: '💾 Backup & Wiederherstellung',
+        backupDesc: 'Sie können alle Patientendaten und Dokumente auf Ihrem Computer speichern.',
+        exportBackupBtn: '📤 Backup Exportieren',
+        importBackupLabel: '📥 Backup Wiederherstellen',
+        modalAddTitle: 'Neuen Patienten Registrieren',
+        modalEditTitle: 'Patientendaten Bearbeiten',
+        sec1: '1. Grundinformationen',
+        sec2: '2. Verletzungs- und Amputationsdaten',
+        sec3: '3. Behandlungs- und Nachsorgeplan',
+        sec4: '4. Dokumente und Akten',
+        lblName: 'Vollständiger Name *',
+        lblAge: 'Alter',
+        lblPhone: 'Telefonnummer',
+        lblAddress: 'Adresse',
+        lblCause: 'Verletzungsursache',
+        lblDate: 'Verletzungsdatum',
+        lblAmputation: 'Amputationslevel & Typ',
+        lblWound: 'Aktueller Wundstatus',
+        lblProsthetic: 'Prothesen / Hilfsmittel',
+        lblCost: 'Geschätzte Kosten (EGP)',
+        lblNextFollowup: 'Nächster Nachsorgetermin',
+        lblStatus: 'Aktueller Status',
+        btnCancel: 'Abbrechen',
+        btnSave: 'Daten Speichern',
+        detailsTitle: 'Vollständige Patientenakte',
+        viewBtn: '👁️ Anzeigen',
+        editBtn: '✏️ Bearbeiten',
+        deleteBtn: '🗑️ Löschen',
+        statusNew: 'Neu',
+        statusTreatment: 'In Behandlung',
+        statusFollowup: 'Nachsorge'
+      }
+    };
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const savedLang = localStorage.getItem('preferredLanguage');
+      if (savedLang && translations[savedLang]) {
+        currentLanguage = savedLang;
+        document.getElementById('language-select').value = currentLanguage;
+      }
+      applyTranslations();
+      loadData();
+      updateDashboard();
+      renderPatientsList();
+
+      const savedTheme = localStorage.getItem('theme');
+      if (savedTheme === 'light') {
+        document.documentElement.setAttribute('data-theme', 'light');
+      }
+    });
+
+    function switchLanguage(lang) {
+      currentLanguage = lang;
+      localStorage.setItem('preferredLanguage', lang);
+      applyTranslations();
+      updateDashboard();
+      renderPatientsList();
+      showNotification('✅ تم تحديث اللغة بنجاح', 'success');
+    }
+
+    function applyTranslations() {
+      const t = translations[currentLanguage];
+      document.documentElement.lang = currentLanguage;
+      document.documentElement.dir = currentLanguage === 'ar' ? 'rtl' : 'ltr';
+
+      document.getElementById('main-title').textContent = t.title;
+      document.getElementById('header-desc').textContent = t.desc;
+
+      document.getElementById('nav-dashboard').children[0].textContent = t.navDashboard;
+      document.getElementById('nav-patients').children[0].textContent = t.navPatients;
+      document.getElementById('nav-reports').children[0].textContent = t.navReports;
+      document.getElementById('nav-settings').children[0].textContent = t.navSettings;
+
+      document.getElementById('stat-header').textContent = t.statHeader;
+      document.getElementById('stat-total-label').textContent = t.totalPatients;
+      document.getElementById('stat-treatment-label').textContent = t.inTreatment;
+      document.getElementById('stat-followup-label').textContent = t.followUp;
+      document.getElementById('stat-expenses-label').textContent = t.totalCost;
+
+      document.getElementById('quick-action-header').textContent = t.quickAction;
+      document.getElementById('quick-add-btn').textContent = t.addPatient;
+      document.getElementById('quick-view-btn').textContent = t.viewAll;
+      document.getElementById('quick-export-btn').textContent = t.saveBackup;
+
+      document.getElementById('alerts-header').textContent = t.alertsHeader;
+      document.getElementById('patients-record-title').textContent = t.patientsRecord;
+      document.getElementById('patient-add-btn-2').textContent = t.addPatient;
+      document.getElementById('search-input').placeholder = t.searchPlaceholder;
+
+      const filterSel = document.getElementById('filter-status-select');
+      filterSel.options[0].textContent = currentLanguage === 'ar' ? 'جميع الحالات' : (currentLanguage === 'es' ? 'Todos los Casos' : (currentLanguage === 'de' ? 'Alle Fälle' : 'All Cases'));
+      filterSel.options[1].textContent = t.statusNew;
+      filterSel.options[2].textContent = t.statusTreatment;
+      filterSel.options[3].textContent = t.statusFollowup;
+
+      const ths = document.querySelectorAll('#table-headers-row th');
+      ths[0].textContent = t.thName;
+      ths[1].textContent = t.thAge;
+      ths[2].textContent = t.thPhone;
+      ths[3].textContent = t.thAmputation;
+      ths[4].textContent = t.thStatus;
+      ths[5].textContent = t.thActions;
+
+      document.getElementById('report-stats-title').textContent = t.reportStatsTitle;
+      document.getElementById('report-stats-desc').textContent = t.reportStatsDesc;
+      document.getElementById('report-stats-btn').textContent = t.reportStatsBtn;
+
+      document.getElementById('report-expenses-title').textContent = t.reportExpensesTitle;
+      document.getElementById('report-expenses-desc').textContent = t.reportExpensesDesc;
+      document.getElementById('report-expenses-btn').textContent = t.reportExpensesBtn;
+
+      document.getElementById('settings-title').textContent = t.settingsTitle;
+      document.getElementById('org-name-label').textContent = t.orgNameLabel;
+      document.getElementById('save-settings-btn').textContent = t.saveSettingsBtn;
+      document.getElementById('backup-title').textContent = t.backupTitle;
+      document.getElementById('backup-desc').textContent = t.backupDesc;
+      document.getElementById('export-backup-btn').textContent = t.exportBackupBtn;
+      document.getElementById('import-backup-label').childNodes[0].nodeValue = t.importBackupLabel + ' ';
+
+      document.getElementById('sec-1-title').textContent = t.sec1;
+      document.getElementById('sec-2-title').textContent = t.sec2;
+      document.getElementById('sec-3-title').textContent = t.sec3;
+      document.getElementById('sec-4-title').textContent = t.sec4;
+
+      document.getElementById('lbl-name').textContent = t.lblName;
+      document.getElementById('lbl-age').textContent = t.lblAge;
+      document.getElementById('lbl-phone').textContent = t.lblPhone;
+      document.getElementById('lbl-address').textContent = t.lblAddress;
+      document.getElementById('lbl-cause').textContent = t.lblCause;
+      document.getElementById('lbl-date').textContent = t.lblDate;
+      document.getElementById('lbl-amputation').textContent = t.lblAmputation;
+      document.getElementById('lbl-wound').textContent = t.lblWound;
+      document.getElementById('lbl-prosthetic').textContent = t.lblProsthetic;
+      document.getElementById('lbl-cost').textContent = t.lblCost;
+      document.getElementById('lbl-next-followup').textContent = t.lblNextFollowup;
+      document.getElementById('lbl-status').textContent = t.lblStatus;
+
+      document.getElementById('btn-cancel').textContent = t.btnCancel;
+      document.getElementById('btn-save').textContent = t.btnSave;
+    }
+
+    function toggleTheme() {
+      const html = document.documentElement;
+      if (html.getAttribute('data-theme') === 'light') {
+        html.removeAttribute('data-theme');
+        localStorage.setItem('theme', 'dark');
+      } else {
+        html.setAttribute('data-theme', 'light');
+        localStorage.setItem('theme', 'light');
+      }
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.section-content').forEach(el => el.classList.add('hidden'));
+      document.querySelectorAll('nav a').forEach(el => el.classList.remove('active'));
+
+      document.getElementById('section-' + tabId).classList.remove('hidden');
+      document.getElementById('nav-' + tabId).classList.add('active');
+
+      if (tabId === 'dashboard') {
+        updateDashboard();
+      } else if (tabId === 'patients') {
+        renderPatientsList();
+      }
+    }
+
+    function showNotification(msg, type = 'success') {
+      const container = document.getElementById('notification-container');
+      const note = document.createElement('div');
+      note.className = 'notification ' + type;
+      note.textContent = msg;
+      container.appendChild(note);
+      setTimeout(() => {
+        note.classList.add('show');
+      }, 50);
+      setTimeout(() => {
+        note.classList.remove('show');
+        setTimeout(() => note.remove(), 400);
+      }, 3500);
+    }
+
+    function loadData() {
+      const data = localStorage.getItem('wound_care_patients');
+      if (data) {
+        patients = JSON.parse(data);
+      }
+    }
+
+    function saveData() {
+      localStorage.setItem('wound_care_patients', JSON.stringify(patients));
+    }
+
+    function updateDashboard() {
+      document.getElementById('stat-total').textContent = patients.length;
+      const inTreatment = patients.filter(p => p.status === 'in-treatment').length;
+      const followup = patients.filter(p => p.status === 'follow-up').length;
+      const totalCost = patients.reduce((sum, p) => sum + (parseFloat(p.cost) || 0), 0);
+
+      document.getElementById('stat-treatment').textContent = inTreatment;
+      document.getElementById('stat-followup').textContent = followup;
+      document.getElementById('stat-expenses').textContent = totalCost.toLocaleString();
+
+      const alertsContainer = document.getElementById('dashboard-alerts');
+      const today = new Date().toISOString().split('T')[0];
+      const overdue = patients.filter(p => p.nextFollowup && p.nextFollowup < today);
+      const t = translations[currentLanguage];
+
+      if (overdue.length === 0) {
+        alertsContainer.innerHTML = `
+          <div class="alert alert-success">
+            <span>✅</span>
+            <span id="alerts-default-text">${{
+              'ar': 'جميع مواعيد المتابعة في وقتهاولا توجد متأخرات.',
+              'en': 'All follow-up appointments are on time and there are no overdue.',
+              'es': 'Todas las citas de seguimiento are al día y no hay retrasos.',
+              'de': 'Alle Nachsorgetermine sind aktuell und es gibt keine überfälligen.'
+            }[currentLanguage] || 'All follow-up appointments are on time and there are no overdue.'}</span>
+          </div>
+        `;
+      } else {
+        alertsContainer.innerHTML = overdue.map(p => `
+          <div class="alert alert-warning">
+            <span>⚠️</span>
+            <span><strong>${p.name}</strong> ${{
+              'ar': 'تجاوز موعد المتابعة',
+              'en': 'exceeded follow-up appointment',
+              'es': 'superó su cita de seguimiento',
+              'de': 'überschrittete den Nachsorgetermin'
+            }[currentLanguage] || 'exceeded follow-up appointment'} (${p.nextFollowup})</span>
+          </div>
+        `).join('');
+      }
+    }
+
+    function openPatientModal(patientId = null) {
+      document.getElementById('patient-form').reset();
+      document.getElementById('patient-id').value = '';
+      document.getElementById('selected-files-list').innerHTML = '';
+      currentPatientFiles = [];
+      const t = translations[currentLanguage];
+
+      if (patientId) {
+        document.getElementById('modal-title').textContent = t.modalEditTitle;
+        const p = patients.find(item => item.id === patientId);
+        if (p) {
+          document.getElementById('patient-id').value = p.id;
+          document.getElementById('f-name').value = p.name || '';
+          document.getElementById('f-age').value = p.age || '';
+          document.getElementById('f-phone').value = p.phone || '';
+          document.getElementById('f-address').value = p.address || '';
+          document.getElementById('f-injury-cause').value = p.injuryCause || '';
+          document.getElementById('f-injury-date').value = p.injuryDate || '';
+          document.getElementById('f-amputation-level').value = p.amputationLevel || '';
+          document.getElementById('f-wound-status').value = p.woundStatus || '';
+          document.getElementById('f-prosthetic').value = p.prosthetic || '';
+          document.getElementById('f-cost').value = p.cost || 0;
+          document.getElementById('f-next-followup').value = p.nextFollowup || '';
+          document.getElementById('f-status').value = p.status || 'new';
+          currentPatientFiles = p.documents || [];
+          if (currentPatientFiles.length > 0) {
+            document.getElementById('selected-files-list').textContent = `📁 ${currentPatientFiles.length} files attached.`;
+          }
+        }
+      } else {
+        document.getElementById('modal-title').textContent = t.modalAddTitle;
+      }
+
+      document.getElementById('patient-modal').style.display = 'block';
+    }
+
+    function closePatientModal() {
+      document.getElementById('patient-modal').style.display = 'none';
+    }
+
+    function handleFileSelection(event) {
+      const files = event.target.files;
+      currentPatientFiles = [];
+      const listEl = document.getElementById('selected-files-list');
+
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          currentPatientFiles.push({
+            name: file.name,
+            type: file.type,
+            data: e.target.result
+          });
+          listEl.textContent = `✅ ${currentPatientFiles.length} file(s) ready.`;
+        };
+        reader.readAsDataURL(file);
+      }
+    }
+
+    function handlePatientSubmit(event) {
+      event.preventDefault();
+      const idInput = document.getElementById('patient-id').value;
+
+      const patientData = {
+        id: idInput ? parseInt(idInput) : Date.now(),
+        name: document.getElementById('f-name').value,
+        age: document.getElementById('f-age').value,
+        phone: document.getElementById('f-phone').value,
+        address: document.getElementById('f-address').value,
+        injuryCause: document.getElementById('f-injury-cause').value,
+        injuryDate: document.getElementById('f-injury-date').value,
+        amputationLevel: document.getElementById('f-amputation-level').value,
+        woundStatus: document.getElementById('f-wound-status').value,
+        prosthetic: document.getElementById('f-prosthetic').value,
+        cost: document.getElementById('f-cost').value,
+        nextFollowup: document.getElementById('f-next-followup').value,
+        status: document.getElementById('f-status').value,
+        documents: currentPatientFiles,
+        updatedAt: new Date().toISOString()
+      };
+
+      if (idInput) {
+        const index = patients.findIndex(p => p.id === parseInt(idInput));
+        if (index !== -1) {
+          if (currentPatientFiles.length === 0 && patients[index].documents) {
+            patientData.documents = patients[index].documents;
+          }
+          patients[index] = patientData;
+        }
+      } else {
+        patients.push(patientData);
+      }
+
+      saveData();
+      closePatientModal();
+      updateDashboard();
+      renderPatientsList();
+      showNotification('✅ تم حفظ بيانات المريض بنجاح', 'success');
+    }
+
+    function renderPatientsList() {
+      const tbody = document.getElementById('patients-table-body');
+      const searchVal = document.getElementById('search-input').value.toLowerCase();
+      const statusVal = document.getElementById('filter-status-select').value;
+      const t = translations[currentLanguage];
+
+      let filtered = patients.filter(p => {
+        const matchName = (p.name && p.name.toLowerCase().includes(searchVal)) || (p.phone && p.phone.includes(searchVal));
+        const matchStatus = !statusVal || p.status === statusVal;
+        return matchName && matchStatus;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--text-secondary);">${{
+          'ar': 'لا توجد حالات مطابقة للبحث',
+          'en': 'No matching records found',
+          'es': 'No se encontraron casos coincidentes',
+          'de': 'Keine übereinstimmenden Fälle gefunden'
+        }[currentLanguage] || 'لا توجد حالات مطابقة للبحث'}</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(p => `
+        <tr>
+          <td><strong>${p.name}</strong></td>
+          <td>${p.age || '-'}</td>
+          <td>${p.phone || '-'}</td>
+          <td>${p.amputationLevel || '-'}</td>
+          <td><span class="status-badge status-${p.status}">${getStatusLabel(p.status)}</span></td>
+          <td>
+            <div style="display: flex; gap: 8px;">
+              <button class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.85rem;" onclick="viewPatientDetails(${p.id})">${t.viewBtn}</button>
+              <button class="btn btn-primary" style="padding: 6px 12px; font-size: 0.85rem;" onclick="openPatientModal(${p.id})">${t.editBtn}</button>
+              <button class="btn btn-danger" style="padding: 6px 12px; font-size: 0.85rem;" onclick="deletePatient(${p.id})">${t.deleteBtn}</button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function getStatusLabel(status) {
+      const map = {
+        'new': { 'ar': 'جديد', 'en': 'New', 'es': 'Nuevo', 'de': 'Neu' },
+        'in-treatment': { 'ar': 'تحت العلاج', 'en': 'In Treatment', 'es': 'En Tratamiento', 'de': 'In Behandlung' },
+        'follow-up': { 'ar': 'متابعة مستمرة', 'en': 'Follow-up', 'es': 'Seguimiento', 'de': 'Nachbetreuung' }
+      };
+      return map[status]?.[currentLanguage] || map[status]?.['ar'] || status;
+    }
+
+    function viewPatientDetails(id) {
+      const p = patients.find(item => item.id === id);
+      if (!p) return;
+      const t = translations[currentLanguage];
+
+      let docsHtml = `<p>${currentLanguage==='ar'?'لا توجد مستندات مرفقة':'No attached documents'}</p>`;
+      if (p.documents && p.documents.length > 0) {
+        docsHtml = '<div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px;">';
+        p.documents.forEach((doc) => {
+          if (doc.type && doc.type.startsWith('image/')) {
+            docsHtml += `<a href="${doc.data}" target="_blank"><img src="${doc.data}" style="width: 100px; height: 100px; object-fit: cover; border-radius: 12px; border: 1px solid var(--card-border);"></a>`;
+          } else {
+            docsHtml += `<a href="${doc.data}" target="_blank" class="btn btn-secondary" style="font-size: 0.85rem;">📄 ${doc.name}</a>`;
+          }
+        });
+        docsHtml += '</div>';
+      }
+
+      const body = document.getElementById('patient-details-body');
+      document.getElementById('details-modal-title').textContent = t.detailsTitle;
+
+      body.innerHTML = `
+        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-bottom: 20px;">
+          <div><strong>${t.lblName.replace('*','')}:</strong> ${p.name}</div>
+          <div><strong>${t.lblAge}:</strong> ${p.age || '-'}</div>
+          <div><strong>${t.lblPhone}:</strong> ${p.phone || '-'}</div>
+          <div><strong>${t.lblAddress}:</strong> ${p.address || '-'}</div>
+          <div><strong>${t.lblCause}:</strong> ${p.injuryCause || '-'}</div>
+          <div><strong>${t.lblDate}:</strong> ${p.injuryDate || '-'}</div>
+          <div><strong>${t.lblAmputation}:</strong> ${p.amputationLevel || '-'}</div>
+          <div><strong>${t.lblWound}:</strong> ${p.woundStatus || '-'}</div>
+          <div><strong>${t.lblProsthetic}:</strong> ${p.prosthetic || '-'}</div>
+          <div><strong>${t.lblCost}:</strong> ${p.cost || 0} EGP</div>
+          <div><strong>${t.lblNextFollowup}:</strong> ${p.nextFollowup || '-'}</div>
+          <div><strong>${t.lblStatus}:</strong> <span class="status-badge status-${p.status}">${getStatusLabel(p.status)}</span></div>
+        </div>
+        <div style="margin-top: 20px;">
+          <h4 style="margin-bottom: 10px; color: #a855f7;">${currentLanguage==='ar'?'المستندات والأوراق المرفقة:':'Attached Documents:'}</h4>
+          ${docsHtml}
+        </div>
+      `;
+
+      document.getElementById('patient-details-modal').style.display = 'block';
+    }
+
+    function closeDetailsModal() {
+      document.getElementById('patient-details-modal').style.display = 'none';
+    }
+
+    function deletePatient(id) {
+      if (confirm(currentLanguage==='ar'?'هل أنت متأكد من حذف هذا المريض؟':'Are you sure you want to delete this patient?')) {
+        patients = patients.filter(p => p.id !== id);
+        saveData();
+        updateDashboard();
+        renderPatientsList();
+        showNotification('✅ تم حذف المريض بنجاح', 'success');
+      }
+    }
+
+    function exportBackupJson() {
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(patients, null, 2));
+      const dlAnchor = document.createElement('a');
+      dlAnchor.setAttribute("href", dataStr);
+      dlAnchor.setAttribute("download", `wound_care_backup_${new Date().toISOString().split('T')[0]}.json`);
+      document.body.appendChild(dlAnchor);
+      dlAnchor.click();
+      dlAnchor.remove();
+      showNotification('✅ تم تصدير النسخة الاحتياطية بنجاح', 'success');
+    }
+
+    function importBackupJson(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (Array.isArray(imported)) {
+            patients = imported;
+            saveData();
+            updateDashboard();
+            renderPatientsList();
+            showNotification('✅ تم استعادة البيانات بنجاح', 'success');
+          } else {
+            alert('Invalid file format');
+          }
+        } catch(err) {
+          alert('Error reading backup file');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function generateReport(type) {
+      let content = '========================================\n';
+      content += '      نظام متابعة الجرحى وأصحاب البتر\n';
+      content += '========================================\n\n';
+
+      if (type === 'stats') {
+        content += 'التقرير الإحصائي الشامل\n';
+        content += `تاريخ التقرير: ${new Date().toLocaleDateString()}\n\n`;
+        content += `إجمالي عدد الحالات: ${patients.length}\n`;
+        content += `الحالات تحت العلاج: ${patients.filter(p => p.status === 'in-treatment').length}\n`;
+        content += `حالات المتابعة المستمرة: ${patients.filter(p => p.status === 'follow-up').length}\n\n`;
+        patients.forEach((p, i) => {
+          content += `${i+1}. ${p.name} - ${p.amputationLevel || 'N/A'} (${getStatusLabel(p.status)})\n`;
+        });
+      } else if (type === 'expenses') {
+        content += 'تقرير التكاليف والمصاريف\n';
+        content += `تاريخ التقرير: ${new Date().toLocaleDateString()}\n\n`;
+        let total = 0;
+        patients.forEach((p, i) => {
+          const c = parseFloat(p.cost) || 0;
+          total += c;
+          content += `${i+1}. ${p.name} - ${c} EGP (Device: ${p.prosthetic || 'None'})\n`;
+        });
+        content += `\n----------------------------------------\n`;
+        content += `إجمالي التكاليف الكلية: ${total.toLocaleString()} EGP\n`;
+      }
+
+      const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const dlAnchor = document.createElement('a');
+      dlAnchor.setAttribute("href", url);
+      dlAnchor.setAttribute("download", `${type}_report_${new Date().toISOString().split('T')[0]}.txt`);
+      document.body.appendChild(dlAnchor);
+      dlAnchor.click();
+      dlAnchor.remove();
+      showNotification('✅ تم إنشاؤه وتحميله بنجاح', 'success');
+    }
+
+    function saveSettings() {
+      showNotification('✅ تم حفظ الإعدادات بنجاح', 'success');
+    }
+  </script>
+</body>
+</html>
