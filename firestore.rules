@@ -1,0 +1,44 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isBootstrapAdmin() {
+      return signedIn() && request.auth.uid == '9qWBgfNwSefjiR3ztDldgJgQuZY2';
+    }
+    function memberPath() {
+      return /databases/$(database)/documents/centers/main-center/members/$(request.auth.uid);
+    }
+    function activeMember() {
+      return signedIn() && exists(memberPath()) && get(memberPath()).data.active == true;
+    }
+    function activeAdmin() {
+      return isBootstrapAdmin() || (activeMember() && get(memberPath()).data.role == 'admin');
+    }
+    function canWriteRecords() {
+      return activeMember() && get(memberPath()).data.role in ['admin', 'staff'];
+    }
+
+    match /centers/main-center/members/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || activeAdmin());
+      allow create, update, delete: if activeAdmin();
+    }
+
+    match /centers/main-center/patientRecords/{patientId} {
+      allow read: if activeMember();
+      allow create, update: if canWriteRecords();
+      allow delete: if activeAdmin();
+    }
+
+    // Legacy records are migration-only and read-only. Never delete them during migration.
+    match /users/{uid}/appData/patients {
+      allow read: if signedIn() && request.auth.uid == uid && (isBootstrapAdmin() || activeMember());
+      allow write: if false;
+    }
+    match /centers/main-center/appData/patients {
+      allow read: if activeMember();
+      allow write: if false;
+    }
+
+    match /{document=**} { allow read, write: if false; }
+  }
+}
